@@ -7,7 +7,9 @@ import { baueEntwurf, sammleSuchtreffer } from "@/lib/ai-entwurf/auswertung";
 import { erstelleFortschrittsmelder } from "@/lib/ai-entwurf/fortschritt";
 import type { ProgressEvent } from "@/lib/ai-entwurf/typen";
 
-export const maxDuration = 60;
+// Mit Opus 5.5 kommt die Denkzeit vor und zwischen den Websuchen hinzu;
+// 60 Sekunden reichen dafür nicht sicher aus.
+export const maxDuration = 180;
 export const dynamic = "force-dynamic";
 
 // Erstellt per Websuche einen Entwurf für einen neuen Glossareintrag und
@@ -94,7 +96,11 @@ export async function POST(request: Request) {
 
         const anthropicStream = anthropic.messages.stream({
           model: KI_MODELL,
-          max_tokens: 8192,
+          // Deckt Denken und Antworttext zusammen ab (siehe anthropic.ts).
+          max_tokens: 32000,
+          // "medium" ist der Standard von Opus 5.5; hier ausdrücklich gesetzt,
+          // damit die Wahl sichtbar ist.
+          output_config: { effort: "medium" },
           system: baueSystemPrompt(
             categoryList,
             termList.map((t) => t.name)

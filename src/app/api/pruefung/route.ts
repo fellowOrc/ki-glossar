@@ -4,7 +4,7 @@ import { extractJson } from "@/lib/server/json";
 import { KI_MODELL, textAusAntwort } from "@/lib/server/anthropic";
 import type { ModerationVerdict } from "@/lib/moderation";
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 // Die Einschaetzung blockiert nie, sie legt der Redaktion nur vor. In die
@@ -127,7 +127,11 @@ export async function POST(request: Request) {
   try {
     const message = await anthropic.messages.create({
       model: KI_MODELL,
-      max_tokens: 700,
+      // Opus 5.5 denkt immer zuerst nach, und das zählt bei max_tokens mit.
+      // Mit den früheren 700 Tokens bliebe für das Urteil oft nichts übrig.
+      max_tokens: 4000,
+      // Eine kurze Einordnung braucht wenig Denktiefe.
+      output_config: { effort: "low" },
       system: SYSTEM_PROMPT,
       messages: [
         {

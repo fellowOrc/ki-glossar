@@ -13,16 +13,27 @@ export type StreamEreignis =
   | { type: string };
 
 export const FORMULIEREN = "Entwurf wird formuliert …";
+export const PLANEN = "KI plant die Recherche …";
 
 export function erstelleFortschrittsmelder(senden: (event: PhaseEvent) => void) {
   let searchCount = 0;
   let wroteTextPhase = false;
+  let wroteThinkingPhase = false;
   let textChars = 0;
 
   return function verarbeite(event: StreamEreignis) {
     if (event.type === "content_block_start" && "content_block" in event) {
       const block = event.content_block;
-      if (block.type === "server_tool_use") {
+      if (block.type === "thinking") {
+        // Seit Opus 5.5 denkt das Modell vor der ersten Suche nach. Ohne
+        // diese Meldung stünde der Balken so lange bei „Anfrage wird
+        // vorbereitet“. Spätere Denkblöcke zwischen den Suchen ändern die
+        // Anzeige nicht.
+        if (!wroteThinkingPhase && searchCount === 0 && !wroteTextPhase) {
+          wroteThinkingPhase = true;
+          senden({ type: "phase", label: PLANEN, progress: 0.08 });
+        }
+      } else if (block.type === "server_tool_use") {
         searchCount += 1;
         senden({
           type: "phase",
